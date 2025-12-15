@@ -54,6 +54,7 @@ lib/generated_plugin_registrant.dart
 
 # Binaries
 *.apk
+!pixel-painter.apk
 *.aab
 *.ipa
 
