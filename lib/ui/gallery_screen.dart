@@ -39,6 +39,46 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
   }
 
+  Future<void> _deleteFile(File file) async {
+    final bool? confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Drawing?'),
+        content: const Text('This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await file.delete();
+        setState(() {
+          _files.removeWhere((f) => f.path == file.path);
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Drawing deleted')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error deleting file: $e')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,6 +104,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         Navigator.pop(context, file);
                       },
                       child: GridTile(
+                        header: Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: Colors.black54,
+                              child: IconButton(
+                                iconSize: 18,
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(Icons.delete, color: Colors.white),
+                                onPressed: () => _deleteFile(file),
+                              ),
+                            ),
+                          ),
+                        ),
                         footer: GridTileBar(
                           backgroundColor: Colors.black54,
                           title: Text(

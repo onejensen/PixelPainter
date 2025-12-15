@@ -16,9 +16,11 @@ class DrawingCanvas extends StatelessWidget {
             // Initialize canvas if needed on first build
             if (provider.canvasImage == null) {
                // Defer this to avoid build cycle
-               Future.microtask(() => 
-                 provider.initialize(constraints.maxWidth.toInt(), constraints.maxHeight.toInt())
-               );
+               Future.microtask(() {
+                 if (constraints.maxWidth > 0 && constraints.maxHeight > 0) {
+                   provider.initialize(constraints.maxWidth.toInt(), constraints.maxHeight.toInt());
+                 }
+               });
                return const Center(child: CircularProgressIndicator());
             }
 
