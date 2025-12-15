@@ -45,7 +45,7 @@ If you wish to build the project yourself:
 1.  Ensure you have Flutter installed (`flutter --version`).
 2.  Clone the repository:
     ```bash
-    git clone https://gitea.com/juanjocollgarcia/pixel-painter.git
+    git clone https://gitea.kood.tech/juanjosecollgarcia/pixel-painter
     cd pixel-painter
     ```
 3.  Run the following commands:
