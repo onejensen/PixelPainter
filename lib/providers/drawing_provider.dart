@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import 'package:gal/gal.dart'; 
 import '../models/drawing_mode.dart';
 
 class DrawingProvider extends ChangeNotifier {
@@ -342,8 +343,14 @@ class DrawingProvider extends ChangeNotifier {
       final File file = File('${directory.path}/$fileName');
       await file.writeAsBytes(bytes);
       
-      // 2. Save to Device Gallery (Export) - Removed due to dependency issues
-      // To re-enable, use a compatible package like 'gal'
+      // 2. Save to Device Gallery (Export)
+      try {
+        await Gal.putImage(file.path, album: 'Pixel Painter');
+        debugPrint("Saved to gallery (Pixel Painter album)!");
+      } catch (e) {
+        debugPrint("Error exporting to gallery: $e");
+        // We don't fail the whole save if export fails.
+      }
 
       _isDirty = false;
       return file.path;
