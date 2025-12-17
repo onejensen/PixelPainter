@@ -6,8 +6,18 @@ import '../models/drawing_mode.dart';
 import '../providers/drawing_provider.dart';
 import 'gallery_screen.dart';
 
-class Toolbar extends StatelessWidget {
+// ... (imports remain)
+
+class Toolbar extends StatefulWidget {
   const Toolbar({super.key});
+
+  @override
+  State<Toolbar> createState() => _ToolbarState();
+}
+
+class _ToolbarState extends State<Toolbar> {
+  DrawingMode _lastSelectedShape = DrawingMode.triangle;
+  DrawingMode _lastSelectedDrawTool = DrawingMode.brush;
 
   @override
   Widget build(BuildContext context) {
@@ -23,52 +33,47 @@ class Toolbar extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _ToolButton(
-                      icon: Icons.brush,
-                      isSelected: provider.drawingMode == DrawingMode.brush,
-                      onTap: () => provider.drawingMode = DrawingMode.brush,
+                    // Grouped Drawing Tools (Brush, Spray, Highlighter)
+                    _GroupedToolButton(
+                      activeIcon: _getIconForMode(
+                        _isDrawTool(provider.drawingMode) ? provider.drawingMode : _lastSelectedDrawTool
+                      ),
+                      isSelected: _isDrawTool(provider.drawingMode),
+                      onTap: () {
+                         provider.drawingMode = _lastSelectedDrawTool;
+                      },
+                      onLongPress: (context) {
+                         _showDrawToolMenu(context, provider);
+                      },
                     ),
+
                     _ToolButton(
-                      icon: Icons.edit,
+                      icon: Icons.cleaning_services,
                       isSelected: provider.drawingMode == DrawingMode.eraser,
                       onTap: () => provider.drawingMode = DrawingMode.eraser,
                     ),
-                    _ToolButton(
-                      icon: Icons.show_chart, // Line
-                      isSelected: provider.drawingMode == DrawingMode.line,
-                      onTap: () => provider.drawingMode = DrawingMode.line,
+                    
+                    // Grouped Shapes Tool
+                    _GroupedToolButton(
+                      activeIcon: _getIconForMode(
+                        _isShape(provider.drawingMode) ? provider.drawingMode : _lastSelectedShape
+                      ),
+                      isSelected: _isShape(provider.drawingMode),
+                      onTap: () {
+                        provider.drawingMode = _lastSelectedShape;
+                      },
+                      onLongPress: (context) {
+                         _showShapeMenu(context, provider);
+                      },
                     ),
-                    _ToolButton(
-                      icon: Icons.crop_square,
-                      isSelected: provider.drawingMode == DrawingMode.rect,
-                      onTap: () => provider.drawingMode = DrawingMode.rect,
-                    ),
-                    _ToolButton(
-                      icon: Icons.circle_outlined,
-                      isSelected: provider.drawingMode == DrawingMode.circle,
-                      onTap: () => provider.drawingMode = DrawingMode.circle,
-                    ),
-                    _ToolButton(
-                      icon: Icons.air, // Spray
-                      isSelected: provider.drawingMode == DrawingMode.spray,
-                      onTap: () => provider.drawingMode = DrawingMode.spray,
-                    ),
-                    _ToolButton(
-                      icon: Icons.edit_attributes, // Highlighter
-                      isSelected: provider.drawingMode == DrawingMode.highlighter,
-                      onTap: () => provider.drawingMode = DrawingMode.highlighter,
-                    ),
-                    _ToolButton(
-                      icon: Icons.change_history, // Triangle
-                      isSelected: provider.drawingMode == DrawingMode.triangle,
-                      onTap: () => provider.drawingMode = DrawingMode.triangle,
-                    ),
+
                     _ToolButton(
                       icon: Icons.format_color_fill,
                       isSelected: provider.drawingMode == DrawingMode.fill,
                       onTap: () => provider.drawingMode = DrawingMode.fill,
                     ),
                     const SizedBox(width: 10),
+                    // ... (rest of the buttons: Color Picker, Undo, New, Save, Clear, Gallery - unchanged)
                      // Color Picker Button
                     GestureDetector(
                       onTap: () {
@@ -209,6 +214,91 @@ class Toolbar extends StatelessWidget {
       },
     );
   }
+
+  bool _isShape(DrawingMode mode) {
+    return mode == DrawingMode.line ||
+           mode == DrawingMode.rect ||
+           mode == DrawingMode.circle ||
+           mode == DrawingMode.triangle;
+  }
+
+  bool _isDrawTool(DrawingMode mode) {
+    return mode == DrawingMode.brush ||
+           mode == DrawingMode.spray ||
+           mode == DrawingMode.highlighter;
+  }
+
+  IconData _getIconForMode(DrawingMode mode) {
+    switch (mode) {
+      case DrawingMode.brush: return Icons.brush;
+      case DrawingMode.spray: return Icons.scatter_plot;
+      case DrawingMode.highlighter: return Icons.border_color;
+      case DrawingMode.line: return Icons.show_chart;
+      case DrawingMode.rect: return Icons.crop_square;
+      case DrawingMode.circle: return Icons.circle_outlined;
+      case DrawingMode.triangle: return Icons.change_history;
+      default: return Icons.brush; 
+    }
+  }
+
+  void _showShapeMenu(BuildContext context, DrawingProvider provider) {
+    final RenderBox button = context.findRenderObject() as RenderBox;
+    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final RelativeRect position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        button.localToGlobal(Offset.zero, ancestor: overlay),
+        button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+
+    showMenu<DrawingMode>(
+      context: context,
+      position: position,
+      items: [
+        const PopupMenuItem(value: DrawingMode.line, child: Icon(Icons.show_chart)),
+        const PopupMenuItem(value: DrawingMode.rect, child: Icon(Icons.crop_square)),
+        const PopupMenuItem(value: DrawingMode.circle, child: Icon(Icons.circle_outlined)),
+        const PopupMenuItem(value: DrawingMode.triangle, child: Icon(Icons.change_history)),
+      ],
+    ).then((DrawingMode? newValue) {
+       if (newValue != null) {
+         setState(() {
+           _lastSelectedShape = newValue;
+         });
+         provider.drawingMode = newValue;
+       }
+    });
+  }
+
+  void _showDrawToolMenu(BuildContext context, DrawingProvider provider) {
+    final RenderBox button = context.findRenderObject() as RenderBox;
+    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final RelativeRect position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        button.localToGlobal(Offset.zero, ancestor: overlay),
+        button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+
+    showMenu<DrawingMode>(
+      context: context,
+      position: position,
+      items: [
+        const PopupMenuItem(value: DrawingMode.brush, child: Icon(Icons.brush)),
+        const PopupMenuItem(value: DrawingMode.spray, child: Icon(Icons.scatter_plot)),
+        const PopupMenuItem(value: DrawingMode.highlighter, child: Icon(Icons.border_color)),
+      ],
+    ).then((DrawingMode? newValue) {
+       if (newValue != null) {
+         setState(() {
+           _lastSelectedDrawTool = newValue;
+         });
+         provider.drawingMode = newValue;
+       }
+    });
+  }
 }
 
 class _ToolButton extends StatelessWidget {
@@ -231,3 +321,39 @@ class _ToolButton extends StatelessWidget {
     );
   }
 }
+
+class _GroupedToolButton extends StatelessWidget {
+  final IconData activeIcon;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final Function(BuildContext) onLongPress;
+
+  const _GroupedToolButton({
+    required this.activeIcon,
+    required this.isSelected,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPress: () => onLongPress(context),
+      child: IconButton(
+        icon: Stack(
+          children: [
+             Icon(activeIcon),
+             Positioned(
+               right: 0,
+               bottom: 0,
+               child: Icon(Icons.arrow_drop_down, size: 10, color: isSelected ? Colors.blue : Colors.grey),
+             )
+          ]
+        ),
+        color: isSelected ? Colors.blue : Colors.black,
+        onPressed: onTap,
+      ),
+    );
+  }
+}
+

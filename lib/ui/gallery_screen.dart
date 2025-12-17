@@ -126,6 +126,20 @@ class _GalleryScreenState extends State<GalleryScreen> {
                             file.path.split('/').last,
                             style: const TextStyle(fontSize: 10),
                           ),
+                          trailing: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero, 
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: const Icon(Icons.edit, size: 14),
+                            label: const Text('EDIT', style: TextStyle(fontSize: 10)),
+                            onPressed: () {
+                               Navigator.pop(context, file);
+                            },
+                          ),
                         ),
                         child: Image.file(
                           file,
